@@ -39,7 +39,7 @@ Este proyecto resuelve un caso de uso de venta y seguimiento vehicular: el usuar
 
 ## 👥 Autoría
 
-Desarrollado por **Jose Alexander Orozco Suarez**, con colaboración puntual de un compañero en la verificación de mensajes a través de la API de Telegram.
+Desarrollado por **Jose Alexander Orozco Suarez** y ** Jean Pool Castañeda Izaza**
 
 ## 🚧 Estado del proyecto
 
