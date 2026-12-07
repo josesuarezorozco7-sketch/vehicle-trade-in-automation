@@ -1,0 +1,281 @@
+{
+  "name": "Post-venta Proyecto",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "838417ec-7c26-4350-8cd8-c91b0b83e141",
+              "name": "estado_ticket",
+              "value": "Feedback Recibido",
+              "type": "string"
+            },
+            {
+              "id": "9e8ed351-5083-42f5-a9e4-4247fcddaa83",
+              "name": "puntuacion_nps",
+              "value": "={{ $('Enviar Encuesta NPS').item.json.data.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "66957e1b-3e7e-4347-87a6-3965234e16bf",
+      "name": "V1 - Feedback Recibido"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "016ede7a-5f74-45d8-b261-f2abcf33cd79",
+              "name": "estado_ticket",
+              "value": "No respuesta",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        96
+      ],
+      "id": "69a26c59-47d3-409b-95bc-c19def061b7f",
+      "name": "V2 - No Respuesta"
+    },
+    {
+      "parameters": {
+        "errorMessage": "No se respondió la encuesta"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        96
+      ],
+      "id": "946d382b-2aa8-45d0-bf55-14c1614e1eab",
+      "name": "Stop and Error"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "chat_id"
+            },
+            {
+              "name": "codigo_po"
+            },
+            {
+              "name": "modelo"
+            },
+            {
+              "name": "vin"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "7ff5cc02-f751-4b54-a2a4-ca4af84aec21",
+      "name": "Recibir Datos de Venta"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "7d3d07b2-d75e-4b6e-8c16-1a0bf45145d8",
+      "name": "Esperar 24 Horas",
+      "webhookId": "856551cc-3898-4aae-9962-1213eaa46059"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $json.chat_id }}",
+        "message": "=¡Hola! Esperamos que estés disfrutando tu {{ $json.modelo }}.\n\nNos encantaría saber tu opinión. En una escala del 0 al 10, ¿qué probabilidad hay de que nos recomiendes a un amigo o familiar?\n\nToca un botón para responder:",
+        "responseType": "freeText",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "183e9581-ff67-4177-98d8-c33f0fa76881",
+      "name": "Enviar Encuesta NPS",
+      "webhookId": "4f2c8e6f-81c8-444c-b0d5-63717b8f0cb0",
+      "credentials": {
+        "telegramApi": {
+          "id": "hXZDPSND1F9WESt3",
+          "name": "Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Recibir Datos de Venta').item.json.chat_id }}",
+        "text": "={{ \n  (Number($json.puntuacion_nps) >= 1 && Number($json.puntuacion_nps) <= 5) \n    ? 'Lamentamos mucho que tu experiencia no haya sido la mejor (calificación: ' + $json.puntuacion_nps + '/10). 😔 Tu opinión es muy valiosa y nos ayuda a mejorar. Un asesor se pondrá en contacto contigo pronto para entender qué pasó. ¡Gracias por tu sinceridad!' \n    : (Number($json.puntuacion_nps) >= 6 && Number($json.puntuacion_nps) <= 10)\n      ? '¡Muchas gracias por tu calificación de ' + $json.puntuacion_nps + '/10! 🎉 Nos alegra saber que tuviste una gran experiencia con tu moto. ¡Disfrútala al máximo! 🏍️' \n      : '¡Gracias por tomarte el tiempo de responder! 🙌 Tu opinión es muy importante para nosotros y nos ayuda a seguir mejorando cada día. ¡Disfruta tu moto! 🏍️' \n}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "97ed14c4-109d-4265-95d0-044a2b4c8d8e",
+      "name": "Enviar Agradecimiento (NPS)",
+      "webhookId": "5c0073c5-8157-43cf-9a5e-ace021e5dddb",
+      "credentials": {
+        "telegramApi": {
+          "id": "hXZDPSND1F9WESt3",
+          "name": "Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "13cce1af-0a51-48a3-8569-7069920ae89c",
+              "leftValue": "={{ $json.data.text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        0
+      ],
+      "id": "1e9fe459-a15d-4c63-8cfb-0b445f8b1d65",
+      "name": "Validar Estado De Respuesta"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "V2 - No Respuesta": {
+      "main": [
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "V1 - Feedback Recibido": {
+      "main": [
+        [
+          {
+            "node": "Enviar Agradecimiento (NPS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recibir Datos de Venta": {
+      "main": [
+        [
+          {
+            "node": "Esperar 24 Horas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 24 Horas": {
+      "main": [
+        [
+          {
+            "node": "Enviar Encuesta NPS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Encuesta NPS": {
+      "main": [
+        [
+          {
+            "node": "Validar Estado De Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar Estado De Respuesta": {
+      "main": [
+        [
+          {
+            "node": "V1 - Feedback Recibido",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "V2 - No Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "15e41da3-bbed-493a-8d05-53c5942039de",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8db59125d2b0563d222b251988e85fb67044e8823a432b304d22fa26dd734bb8"
+  },
+  "nodeGroups": [],
+  "id": "wOiKTDGdBqmRnqIZ",
+  "tags": []
+}

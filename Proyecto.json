@@ -1,0 +1,1990 @@
+{
+  "name": "Proyecto",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        256
+      ],
+      "id": "5fece9a7-b85e-4ec1-9201-2755ef8353cb",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "UZhOIHLAqZdg5xsJ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        464
+      ],
+      "id": "73ec4f85-2516-4548-8498-fafce93bdb27",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "UZhOIHLAqZdg5xsJ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        32
+      ],
+      "id": "99e2c171-b6df-4c91-af52-55e22d3f45e1",
+      "name": "Recibir Mensaje Cliente",
+      "webhookId": "215c0524-cac7-4fb9-a92d-dde47e993411",
+      "credentials": {
+        "telegramApi": {
+          "id": "hXZDPSND1F9WESt3",
+          "name": "Token Pool"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Eres un clasificador de intenciones para un concesionario de motocicletas. Analiza el siguiente mensaje de un cliente y determina si tiene una intención clara de compra. Extrae también el SKU de la moto si se menciona.\n\nMensaje del cliente: \"{{ $json.message.text }}\"",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "AIMessagePromptTemplate",
+              "message": "Responde únicamente con el JSON solicitado. No añadas explicaciones, saludos ni texto adicional."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        256,
+        32
+      ],
+      "id": "df36c1ae-fce2-4577-aea5-c1867b236af3",
+      "name": "Analizar Intención (IA)"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"intencion_compra\": {\n      \"type\": \"boolean\",\n      \"description\": \"true si el cliente muestra interés explícito en comprar una moto, false en caso contrario.\"\n    },\n    \"sku_moto\": {\n      \"type\": [\"string\", \"null\"],\n      \"description\": \"El código SKU de la moto mencionada, o null si no se especifica.\"\n    }\n  },\n  \"required\": [\"intencion_compra\", \"sku_moto\"]\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        368,
+        256
+      ],
+      "id": "05c3a714-5f92-41cb-a4e3-be4bf6969403",
+      "name": "Formatear Salida IA"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e0a1de92-0b5f-4abd-8d0e-e50487655742",
+              "leftValue": "={{ $json.output.intencion_compra }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        32
+      ],
+      "id": "e34edd25-e955-477e-8fd7-cd446a7b563c",
+      "name": "¿Tiene Intención de Compra?"
+    },
+    {
+      "parameters": {
+        "errorMessage": "Sin intención de compra"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        944,
+        128
+      ],
+      "id": "77bef505-dbb6-4c0e-9169-004bc3ae438b",
+      "name": "Detener Flujo (Sin Intención)"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Recibir Mensaje Cliente').item.json.message.chat.id }}",
+        "message": "=¡Hola, {{ $('Recibir Mensaje Cliente').item.json.message.from.first_name }}! 👋 \n\nGracias por tu interés en nuestras motos. Para darte una cotización exacta y verificar la disponibilidad en tiempo real, solo necesito que completes un formulario rápido aquí abajo. 👇",
+        "responseType": "customForm",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Nombre"
+            },
+            {
+              "fieldLabel": "Correo Electronico"
+            },
+            {
+              "fieldLabel": "Marca",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "DUCATI"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Modelo",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "PANIGALE V4 S"
+                  },
+                  {
+                    "option": "XDIAVEL V4 1158"
+                  },
+                  {
+                    "option": "HYPERMOTARD 698 REV"
+                  },
+                  {
+                    "option": "DIAVEL V4 1158"
+                  },
+                  {
+                    "option": "MULTISTRADA V2S"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Uso Previsto",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Urbano"
+                  },
+                  {
+                    "option": "Carreras"
+                  },
+                  {
+                    "option": "Multiproposito"
+                  },
+                  {
+                    "option": "Trabajo"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Presupuesto Maximo"
+            },
+            {
+              "fieldLabel": "Método de pago",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Efectivo"
+                  },
+                  {
+                    "option": "Transferencia"
+                  },
+                  {
+                    "option": "Targeta de Debito"
+                  },
+                  {
+                    "option": "Targeta de Credito"
+                  },
+                  {
+                    "option": "Financiamiento"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Cédula"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        944,
+        -64
+      ],
+      "id": "9dcc0d3a-1b6a-44b4-bf88-4a5ed1948d5e",
+      "name": "Solicitar Datos (Formulario)",
+      "webhookId": "80cf851b-d97d-4174-86ae-0f978b7bef7c",
+      "credentials": {
+        "telegramApi": {
+          "id": "hXZDPSND1F9WESt3",
+          "name": "Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.tabelafipe.info/api/v1/match",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "tipo",
+              "value": "motos"
+            },
+            {
+              "name": "modelo",
+              "value": "={{ $json.data.Modelo }}"
+            },
+            {
+              "name": "marca",
+              "value": "={{ $json.data.Marca }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1168,
+        -64
+      ],
+      "id": "aa01ea12-5434-468d-9fac-80290d311c64",
+      "name": "Consultar FIPE (Match)",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "candidatos",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1392,
+        -64
+      ],
+      "id": "b4041025-d18e-4056-a76e-5d004c42f38c",
+      "name": "Separar Resultados FIPE"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7de5a5a2-dbd9-4898-a499-51332f43badf",
+              "leftValue": "={{ $json.ano }}",
+              "rightValue": "={{ $now.year }}",
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        1616,
+        -64
+      ],
+      "id": "b91ef57d-1cd7-47b5-ac83-883b94e65854",
+      "name": "Filtrar por Año Actual"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1829febd-6540-44f6-9cff-444523864d64",
+              "name": "marca",
+              "value": "={{ $json.marca }}",
+              "type": "string"
+            },
+            {
+              "id": "bd95b185-6cd8-45ee-8125-5070074fce63",
+              "name": "ano",
+              "value": "={{ $json.ano }}",
+              "type": "number"
+            },
+            {
+              "id": "e0d6ae99-e28c-481d-9291-e85841ba2881",
+              "name": "combustivel",
+              "value": "={{ $json.combustivel }}",
+              "type": "string"
+            },
+            {
+              "id": "015d89ba-e92a-4d80-8a6e-f81399b0de60",
+              "name": "valor",
+              "value": "={{ ( $json.valor_centavos / 100 ) * 586 }}",
+              "type": "string"
+            },
+            {
+              "id": "62c1794d-85da-407c-a217-8aadf2337dea",
+              "name": "data.presupuesto_maximo",
+              "value": "={{ $('Solicitar Datos (Formulario)').item.json.data['Presupuesto Maximo'] }}",
+              "type": "string"
+            },
+            {
+              "id": "02896881-c96f-47ee-b020-44649676b567",
+              "name": "modelo",
+              "value": "={{ $json.modelo }}",
+              "type": "string"
+            },
+            {
+              "id": "559369a6-148d-49f1-9bf6-1580eae3df8f",
+              "name": "data.cedula",
+              "value": "={{ $('Solicitar Datos (Formulario)').item.json.data['Cédula'] }}",
+              "type": "string"
+            },
+            {
+              "id": "a4087ac5-bd24-4993-9761-47d9ec2d25bd",
+              "name": "data.correo",
+              "value": "={{ $('Solicitar Datos (Formulario)').item.json.data['Correo Electronico'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1840,
+        -64
+      ],
+      "id": "9b377647-e8ec-4427-893b-31198ff99aff",
+      "name": "Consolidar Datos de Moto"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e34e8f5b-2c61-418e-9c36-69fc1eee64e8",
+              "leftValue": "={{ $json.data.presupuesto_maximo }}",
+              "rightValue": "={{ $json.valor * 0.5 }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2064,
+        -64
+      ],
+      "id": "ea302d02-711e-4fd0-9cc9-2ce38d1945ab",
+      "name": "Evaluar Regla del 50%"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Recibir Mensaje Cliente').item.json.message.chat.id }}",
+        "text": "=Hola {{ $('Solicitar Datos (Formulario)').item.json.data.Nombre }}. Vemos que tu presupuesto está un poco por debajo del 50% del valor de esta moto. Para que no te quedes sin opciones, te invitamos a revisar nuestro catálogo de motos usadas o de gama de entrada aquí: [Enlace al catálogo] 🏍️",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2288,
+        32
+      ],
+      "id": "098f5bf5-141d-48dd-849b-a1bd1f98cb7b",
+      "name": "Derivar a Catálogo Usados",
+      "webhookId": "f820d71b-e07b-43c5-a8d7-bab0330b090f",
+      "credentials": {
+        "telegramApi": {
+          "id": "hXZDPSND1F9WESt3",
+          "name": "Token Pool"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Genera un número aleatorio entre 0 y 10\nconst stockAleatorio = Math.floor(Math.random() * 11);\n\nreturn [{\n  json: {\n    ...$input.first().json, // Mantiene los datos del formulario\n    stock_fisico: stockAleatorio\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2288,
+        -160
+      ],
+      "id": "cbee644b-5211-4394-97e8-15e35edfc192",
+      "name": "Simular Consulta ERP (Stock)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bfd9e1d6-47bb-4c21-911d-977d1f824aa9",
+              "leftValue": "={{ $json.stock_fisico }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2512,
+        -160
+      ],
+      "id": "a8be732d-5cff-4e81-b825-592acdc9acf1",
+      "name": "¿Hay Stock Disponible?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "84b72840-a572-40c5-ae75-379dab01999a",
+              "name": "Reserva_Activa",
+              "value": "={{ $now.hour + 2 }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3408,
+        -352
+      ],
+      "id": "9043d533-2b6a-43e2-8da1-a73b111217bb",
+      "name": "Registrar Reserva Activa"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d3a112b8-e2dd-420d-998e-756a3dc58aaa",
+              "name": "eta_dias",
+              "value": "15",
+              "type": "string"
+            },
+            {
+              "id": "07a9416f-38fd-4427-a2a1-e4db3728bf75",
+              "name": "tipo_entrega",
+              "value": "Diferida",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2736,
+        -64
+      ],
+      "id": "e50452a6-a496-4e55-9390-e0f198401993",
+      "name": "Calcular ETA (Simulado)"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Recibir Mensaje Cliente').item.json.message.chat.id }}",
+        "message": "=No tenemos la moto en stock, pero llegará en {{ $json.eta_dias }} días. ¿Deseas hacer la pre-reserva?",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Realizar",
+            "disapproveLabel": "❌ Declinar"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2960,
+        -64
+      ],
+      "id": "fba5c76e-5c93-402e-bffc-b93a20fe5972",
+      "name": "Solicitar Aceptación ETA",
+      "webhookId": "77dbb532-2784-42f1-a68a-35734e4db398",
+      "credentials": {
+        "telegramApi": {
+          "id": "hXZDPSND1F9WESt3",
+          "name": "Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d6229fa8-9511-446b-9376-1bb7c115b8b9",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3184,
+        -64
+      ],
+      "id": "bbad1759-3400-47a4-a4d3-01526afc9a61",
+      "name": "¿Cliente Acepta ETA?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Recibir Mensaje Cliente').item.json.message.chat.id }}",
+        "text": "Entendido, gracias por tu tiempo",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3408,
+        32
+      ],
+      "id": "a8214519-e156-4629-a6cd-980e546add88",
+      "name": "Notificar Rechazo de ETA",
+      "webhookId": "2f2ba353-bae0-479c-8060-e9c149d0ab71",
+      "credentials": {
+        "telegramApi": {
+          "id": "hXZDPSND1F9WESt3",
+          "name": "Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "74756941-7cae-4ae9-8b02-3a1a657bd67b",
+              "name": "estado_reserva",
+              "value": "Pre-reserva Condicionada",
+              "type": "string"
+            },
+            {
+              "id": "ff6dc4c9-9529-45a8-ac9c-92bc895a2577",
+              "name": "flag_entrega_diferida",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "83902fa0-209f-4381-a813-917e2b628261",
+              "name": "fecha_estimada_entrega",
+              "value": "=$now.plus({days:{{ $('Calcular ETA (Simulado)').item.json.eta_dias }}})",
+              "type": "string"
+            },
+            {
+              "id": "252a031f-68c2-4884-90e2-ddce8e41aadc",
+              "name": "marca",
+              "value": "={{ $('Calcular ETA (Simulado)').item.json.marca }}",
+              "type": "string"
+            },
+            {
+              "id": "d562d737-4a53-4da1-b03c-35b4e7151e8f",
+              "name": "ano",
+              "value": "={{ $('Calcular ETA (Simulado)').item.json.ano }}",
+              "type": "number"
+            },
+            {
+              "id": "3f943364-e071-42bf-b611-3ac2d68e8732",
+              "name": "valor",
+              "value": "={{ $('Calcular ETA (Simulado)').item.json.valor }}",
+              "type": "string"
+            },
+            {
+              "id": "37a37f6b-cf7d-41aa-a73c-2ab05871caac",
+              "name": "data",
+              "value": "={{ $('Calcular ETA (Simulado)').item.json.data }}",
+              "type": "object"
+            },
+            {
+              "id": "55b883e3-71f3-4eaa-bd26-1ebc7789c80f",
+              "name": "modelo",
+              "value": "={{ $('Calcular ETA (Simulado)').item.json.modelo }}",
+              "type": "string"
+            },
+            {
+              "id": "486c56e7-9106-4056-a9b7-3372cbe4f69f",
+              "name": "stock_fisico",
+              "value": "={{ $('Calcular ETA (Simulado)').item.json.stock_fisico }}",
+              "type": "number"
+            },
+            {
+              "id": "2e8d8e0f-1092-42ac-9e8a-a72594a45140",
+              "name": "eta_dias",
+              "value": "={{ $('Calcular ETA (Simulado)').item.json.eta_dias }}",
+              "type": "string"
+            },
+            {
+              "id": "35ea7594-4dbd-408e-bdfd-9c772ced6f0f",
+              "name": "tipo_entrega",
+              "value": "={{ $('Calcular ETA (Simulado)').item.json.tipo_entrega }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3408,
+        -160
+      ],
+      "id": "1d2d2a16-c819-43e6-b676-993aad8f02e2",
+      "name": "Registrar Pre-reserva"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3632,
+        -256
+      ],
+      "id": "7c8c6a09-3317-4861-a5be-1efa46e1737e",
+      "name": "Unificar Flujos de Reserva"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b94532f7-b282-4b42-ae2f-c6ba45453e14",
+              "name": "codigo_po",
+              "value": "=PO-{{ $now.toFormat('yyyyMMdd') }}-{{ Math.floor(Math.random() * 9000) + 1000 }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3856,
+        -256
+      ],
+      "id": "acacc66f-ecd5-4e9f-bdd8-2468fbf0c535",
+      "name": "Generar Código de Pedido (PO)"
+    },
+    {
+      "parameters": {
+        "url": "https://jsonplaceholder.typicode.com/users/1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4080,
+        -256
+      ],
+      "id": "29b9c1ea-cec1-40db-b18f-c2ba01cd76ba",
+      "name": "Simular Validación Fiscal",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4668c9fb-fd3f-465c-9706-084335cbea18",
+              "name": "cotizacion_oficial",
+              "value": "=Cotización generada para el PO:  + {{ $('Generar Código de Pedido (PO)').item.json.codigo_po }} + Moto:  {{ $('Generar Código de Pedido (PO)').item.json.modelo }} +  Cliente:  {{ $('Recibir Mensaje Cliente').item.json.message.chat.first_name }}",
+              "type": "string"
+            },
+            {
+              "id": "860e2d15-afb1-472e-ba28-7a22a19687bc",
+              "name": "estado_documentos",
+              "value": "Borradores Listos",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        4304,
+        -256
+      ],
+      "id": "8ffa0d24-c697-4a1e-95ee-bc20b3fd492a",
+      "name": "Generar Borrador Contrato"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "954a10d7-06e8-48ae-be54-2e3a59137317",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4976,
+        -336
+      ],
+      "id": "3e560004-7db0-4195-a7e3-e2f379e08e02",
+      "name": "¿Pago Aprobado?"
+    },
+    {
+      "parameters": {
+        "fromEmail": "0@gmail.com",
+        "toEmail": "={{ $('Generar Código de Pedido (PO)').item.json.data.correo }}",
+        "subject": "=Tu cotización y borrador de contrato - Pedido {{ $('Generar Código de Pedido (PO)').item.json.codigo_po }}",
+        "html": "=<p>Hola {{ $('Solicitar Datos (Formulario)').item.json.data.Nombre }} </p>\n<p>Gracias por tu interés. Adjunto encontrarás el borrador de tu contrato y la cotización para tu pedido <strong>{{ $('Generar Código de Pedido (PO)').item.json.codigo_po }}</strong>.</p>\n<p><strong>Resumen:</strong></p>\n<ul>\n  <li><strong>Moto:</strong>{{ $('Generar Código de Pedido (PO)').item.json.modelo }}</li>\n  <li><strong>Nombre:</strong>{{ $('Solicitar Datos (Formulario)').item.json.data.Nombre }}</li>\n  <li><strong>Estado del pedido:</strong> {{ $json.estado_documentos }}</li>\n</ul>\n<p>Quedamos a tu disposición para cualquier duda.</p>\n<p>Saludos,<br>El equipo de ventas.</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        4528,
+        -256
+      ],
+      "id": "30daeff3-066f-40b1-b7d5-29d0e085a6bd",
+      "name": "Envio de Borrador Contrato",
+      "webhookId": "a842b9ad-41c9-4c60-a697-1e14b79a46a5",
+      "credentials": {
+        "smtp": {
+          "id": "w5cYOeXq1FHSeSBF",
+          "name": "SMTP account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Recibir Mensaje Cliente').item.json.message.chat.id }}",
+        "message": "=Tu pedido {{ $('Generar Código de Pedido (PO)').item.json.codigo_po }} está listo. Para continuar, por favor realiza el pago aquí: [Enlace Ficticio de Pasarela] 💳.\n\nComo estamos en modo de prueba, por favor selecciona una opción para simular el resultado del banco:",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Pago Exitoso",
+            "disapproveLabel": "❌ Pago Rechazado"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4752,
+        -256
+      ],
+      "id": "ee7055eb-8499-4c11-8137-efdbea5197dd",
+      "name": "Solicitar Confirmación de Pago",
+      "webhookId": "2d01af7e-7dae-4826-9894-39b444baab02",
+      "credentials": {
+        "telegramApi": {
+          "id": "hXZDPSND1F9WESt3",
+          "name": "Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9b933bc9-88a0-463b-8926-1c6448d3f69c",
+              "name": "estado_pago",
+              "value": "Rechazado",
+              "type": "string"
+            },
+            {
+              "id": "071a6082-5ec8-4e05-89cb-6bb964b05f7f",
+              "name": "inventario_liberado",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "c2bf9b14-e81e-48a9-9874-51c081f591dc",
+              "name": "motivo",
+              "value": "Pago rechazado o tiempo agotado",
+              "type": "string"
+            },
+            {
+              "id": "241bbe39-27b5-49a5-b307-257e131066df",
+              "name": "=fecha_limite_reintento",
+              "value": "={{ $now.plus({ hours: 24 }).toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        5200,
+        -240
+      ],
+      "id": "2360e156-5341-4797-8566-573ccd3ffb9b",
+      "name": "Liberar Inventario (Pago Fallido)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d4fc99f0-053d-46e7-af8a-1fa6004bed1b",
+              "leftValue": "={{ $now }}",
+              "rightValue": "={{ $json.fecha_limite_reintento }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5424,
+        -240
+      ],
+      "id": "d13fe96a-a8b1-4287-aef4-a7a49b8db694",
+      "name": "¿Tiempo de Reintento Expirado?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Recibir Mensaje Cliente').item.json.message.chat.id }}",
+        "text": "Su pedido a sido cancelado",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        6096,
+        128
+      ],
+      "id": "cd13024f-972b-4f18-b492-fff7a06f0033",
+      "name": "Notificar PO Cancelado1",
+      "webhookId": "4d4b94ad-1952-4ae4-a428-a68f2c5d2b5f",
+      "credentials": {
+        "telegramApi": {
+          "id": "hXZDPSND1F9WESt3",
+          "name": "Token Pool"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Recibir Mensaje Cliente').item.json.message.chat.id }}",
+        "message": "¿Deseas reintentar?",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Si",
+            "disapproveLabel": "❌ No"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        5648,
+        -144
+      ],
+      "id": "f3420a63-c6f7-4bb5-a21e-add1f8113355",
+      "name": "Solicitar Reintento de Pago",
+      "webhookId": "4dd6de93-5894-4a22-a777-78eae3779187",
+      "credentials": {
+        "telegramApi": {
+          "id": "hXZDPSND1F9WESt3",
+          "name": "Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "857857bd-6db7-48ea-9dca-28b0b496d63f",
+              "name": "factura_emitida",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "26091782-5121-4081-bb37-30fdda30cba6",
+              "name": "estado_pago",
+              "value": "Aprobado",
+              "type": "string"
+            },
+            {
+              "id": "49c25e78-275d-4264-a30d-f756ea54f463",
+              "name": "numero_factura",
+              "value": "=FAC:{{ $now.toFormat('yyyyMMdd') }} - {{ Math.floor(Math.random() * 9000) + 1000 }}",
+              "type": "string"
+            },
+            {
+              "id": "b24205ca-191f-480a-9bab-181bf9de5fe9",
+              "name": "firma_digital",
+              "value": "Firma_Valida_Verificada",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        5200,
+        -528
+      ],
+      "id": "132b9cbd-3751-42ee-9045-2efc1b62ea43",
+      "name": "Emitir Factura Electrónica"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eeedde2e-ec2d-43b1-9e9c-e5efaba37f34",
+              "name": "vin",
+              "value": "=9BW{{ Math.random().toString(36).substring(2, 15).toUpperCase() }}2026",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        5424,
+        -528
+      ],
+      "id": "9b5e1f41-f5b7-4216-ad68-53ab5288c067",
+      "name": "Asignar VIN (Chasis)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0ab448db-0fe4-42bf-9d4b-bea17fb343b0",
+              "name": "pack_legal_generado",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "3e740a8f-db66-41e1-b81b-fc5158db0c5c",
+              "name": "soat_vinculado",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "a7dddcdc-1116-4749-b4b7-acd31c0caff3",
+              "name": "contrato_con_vin",
+              "value": "=Contrato generado para el VIN: \" + {{ $json.vin }}",
+              "type": "string"
+            },
+            {
+              "id": "04c0fe6a-aae8-4c77-92aa-59ae68f948a3",
+              "name": "estado_documentos_finales",
+              "value": "Completado y Listo para Envío",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        5648,
+        -528
+      ],
+      "id": "43fa2474-17da-4d30-bddc-246bbd3e0f1e",
+      "name": "Ensamblar Pack Legal (SOAT)"
+    },
+    {
+      "parameters": {
+        "fromEmail": "orozco.jose.7378@eam.edu.co",
+        "toEmail": "={{ $('Solicitar Datos (Formulario)').item.json.data['Correo Electronico'] }}",
+        "subject": "=Tu Pack Legal está listo - Pedido {{$('Generar Código de Pedido (PO)').item.json.codigo_po}}",
+        "html": "=<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Pack Legal</title>\n</head>\n<body style=\"margin: 0; padding: 0; background-color: #f4f4f4; font-family: Arial, sans-serif; color: #333333;\">\n    <table border=\"0\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\" style=\"background-color: #f4f4f4; padding: 20px;\">\n        <tr>\n            <td align=\"center\">\n                <table border=\"0\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\" style=\"max-width: 600px; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1);\">\n                    <!-- Header -->\n                    <tr>\n                        <td align=\"center\" style=\"background-color: #1a1a1a; padding: 30px;\">\n                            <h1 style=\"color: #ffffff; margin: 0; font-size: 24px;\">🏍️ Concesionario de Motos</h1>\n                        </td>\n                    </tr>\n                    <!-- Body -->\n                    <tr>\n                        <td style=\"padding: 30px;\">\n                            <h2 style=\"color: #1a1a1a; margin-top: 0;\">¡Hola,{{ $('Solicitar Datos (Formulario)').item.json.data.Nombre }} !</h2>\n                            <p style=\"font-size: 16px; line-height: 1.5; color: #555555;\">\n                                Tu pago ha sido <strong>aprobado</strong> y tu pedido ha sido procesado con éxito. Nos complace informarte que tu paquete documental legal ya está listo.\n                            </p>\n                            \n                            <!-- Resumen -->\n                            <table border=\"0\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\" style=\"background-color: #f9f9f9; border-left: 4px solid #e63946; margin: 20px 0;\">\n                                <tr>\n                                    <td style=\"padding: 15px;\">\n                                        <p style=\"margin: 5px 0; font-size: 14px;\"><strong>Código de Pedido (PO):</strong> {{$('Generar Código de Pedido (PO)').item.json.codigo_po}}</p>\n                                        <p style=\"margin: 5px 0; font-size: 14px;\"><strong>Modelo:</strong> {{ $('Generar Código de Pedido (PO)').item.json.modelo }}</p>\n                                        <p style=\"margin: 5px 0; font-size: 14px;\"><strong>Número de Factura:</strong> {{ $json.numero_factura }}</p>\n                                        <p style=\"margin: 5px 0; font-size: 14px;\"><strong>VIN (Número de Chasis):</strong> <span style=\"font-family: monospace; font-weight: bold;\">{{ $json.vin }}</span></p>\n                                    </td>\n                                </tr>\n                            </table>\n\n                            <!-- Documentos -->\n                            <h3 style=\"color: #1a1a1a; margin-bottom: 10px;\">📄 Documentos Incluidos:</h3>\n                            <ul style=\"font-size: 15px; line-height: 1.6; color: #555555; padding-left: 20px;\">\n                                <li><strong>Factura Electrónica:</strong> Emitida y firmada digitalmente.</li>\n                                <li><strong>Contrato de Compraventa:</strong> Vinculado a tu chasis.</li>\n                                <li><strong>Póliza SOAT:</strong> Generada y vinculada al VIN.</li>\n                            </ul>\n\n                            <p style=\"font-size: 16px; line-height: 1.5; color: #555555; margin-top: 20px;\">\n                                Tu moto se encuentra en nuestro almacén listo para ser despachado. En los próximos minutos recibirás la orden de logística y entrega.\n                            </p>\n                            \n                            <div style=\"text-align: center; margin-top: 30px;\">\n                                <a href=\"#\" style=\"background-color: #e63946; color: #ffffff; text-decoration: none; padding: 12px 25px; border-radius: 5px; font-weight: bold; font-size: 16px; display: inline-block;\">Ver Estado del Pedido</a>\n                            </div>\n                        </td>\n                    </tr>\n                    <!-- Footer -->\n                    <tr>\n                        <td align=\"center\" style=\"background-color: #eeeeee; padding: 20px; font-size: 12px; color: #888888;\">\n                            <p style=\"margin: 0 0 5px 0;\">Este es un correo automático generado por nuestro sistema de ventas.</p>\n                            <p style=\"margin: 0;\">&copy; 2026 Concesionario de Motos. Todos los derechos reservados.</p>\n                        </td>\n                    </tr>\n                </table>\n            </td>\n        </tr>\n    </table>\n</body>\n</html>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        5872,
+        -528
+      ],
+      "id": "af483111-f24b-4fd7-9940-4c9f121392f7",
+      "name": "Enviar Pack Legal por Correo",
+      "webhookId": "688f1024-e45e-4f07-b65a-34878f7b514a",
+      "credentials": {
+        "smtp": {
+          "id": "w5cYOeXq1FHSeSBF",
+          "name": "SMTP account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d7ae985f-ef4f-4c02-b0c3-6cf411ba91c0",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5872,
+        -144
+      ],
+      "id": "3a1dfce5-2365-42be-a4bb-a2107d084227",
+      "name": "¿Cliente Desea Reintentar?"
+    },
+    {
+      "parameters": {
+        "errorMessage": "Fecha limite alcanzada"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        5648,
+        -336
+      ],
+      "id": "72c8202e-b824-46d0-97c9-d9d092550d75",
+      "name": "Tiempo Limite Alcanzado"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a2e3eb56-d1d4-483e-a53c-e1f0bbe8c4fb",
+              "name": "orden_picking_id",
+              "value": "=PICK: {{ $('Generar Código de Pedido (PO)').item.json.codigo_po }}",
+              "type": "string"
+            },
+            {
+              "id": "994f8b1d-c566-4ce3-92e6-ff75b68dda10",
+              "name": "ubicacion_fisica",
+              "value": "Pasillo 4, Rack B, Nivel 2",
+              "type": "string"
+            },
+            {
+              "id": "95e1f738-9658-428d-af65-ee1a54b85f83",
+              "name": "estado_logistico",
+              "value": "Listo para Despacho",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        6096,
+        -528
+      ],
+      "id": "a8a19613-0c3a-44f7-b02a-db87764c1697",
+      "name": "Generar Orden de Picking"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e7b333d5-4a85-4b13-9b20-20955178772b",
+              "name": "estado_inventario_erp",
+              "value": "Vendido",
+              "type": "string"
+            },
+            {
+              "id": "38725cfd-32d4-42a3-ab48-670e40021c9a",
+              "name": "fecha_hora_entrega",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        6320,
+        -528
+      ],
+      "id": "1952826e-14ee-41aa-b6cb-4bb38a218dd2",
+      "name": "Actualizar a Estado 'Vendido'"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Recibir Mensaje Cliente').item.json.message.chat.id }}",
+        "message": "=Hola {{ $('Solicitar Datos (Formulario)').item.json.data.Nombre }} ! Tu moto {{ $('Generar Código de Pedido (PO)').item.json.modelo }} (VIN: {{ $('Ensamblar Pack Legal (SOAT)').item.json.vin }}) ya está lista en nuestra sala de entregas.\n\nPor favor, confirma la recepción conforme de tu vehículo, kit de herramientas y manual de usuario.",
+        "approvalOptions": {
+          "values": {
+            "approveLabel": "✅ Firmar y Recibir"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        6544,
+        -528
+      ],
+      "id": "89538629-803b-4b38-be69-445e9d93b47c",
+      "name": "Solicitar Firma de Recepción",
+      "webhookId": "f085aaa6-d423-452c-b61c-91f0a273120c",
+      "credentials": {
+        "telegramApi": {
+          "id": "hXZDPSND1F9WESt3",
+          "name": "Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Recibir Mensaje Cliente').item.json.message.chat.id }}",
+        "text": "= ¡Felicidades, {{ $('Solicitar Datos (Formulario)').item.json.data.Nombre }}! Has recibido oficialmente tu moto.  Gracias por confiar en nosotros. En 24 horas te enviaremos una breve encuesta de satisfacción.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        6992,
+        -528
+      ],
+      "id": "6c3be087-11c1-4fd0-9c8c-e17a8944b4ae",
+      "name": "Notificar Entrega Exitosa",
+      "webhookId": "fb0e840e-1acf-40b9-9999-a49dcc7085eb",
+      "credentials": {
+        "telegramApi": {
+          "id": "hXZDPSND1F9WESt3",
+          "name": "Token"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        6768,
+        -528
+      ],
+      "id": "43319e08-83a9-4918-9dd3-7464c10066c0",
+      "name": "Esperar Confirmación Firma",
+      "webhookId": "4550d11f-735f-4e54-9222-7170e3f4f1c9"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        6096,
+        -64
+      ],
+      "id": "b688ca25-bb48-49bf-82da-ea683991ae77",
+      "name": "Esperar Confirmación Reintento",
+      "webhookId": "46e3ce2a-2314-4b10-84d9-b745eac0ea79"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "wOiKTDGdBqmRnqIZ",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/wOiKTDGdBqmRnqIZ",
+          "cachedResultName": "Post-venta Proyecto"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $json.chat_id }}",
+            "codigo_po": "={{ $json.codigo_po }}",
+            "modelo": "={{ $json.modelo }}",
+            "vin": "={{ $json.vin }}"
+          },
+          "matchingColumns": [
+            ""
+          ],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "codigo_po",
+              "displayName": "codigo_po",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "modelo",
+              "displayName": "modelo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "vin",
+              "displayName": "vin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        7440,
+        -528
+      ],
+      "id": "84994f59-d4ae-4213-8fa2-dca8eff0ded2",
+      "name": "Iniciar Post-Venta (Sub-flujo)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2dba9fa7-2ca1-4120-ba52-641a5a80aa33",
+              "name": "chat_id",
+              "value": "={{ $('Recibir Mensaje Cliente').item.json.message.chat.id }}",
+              "type": "string"
+            },
+            {
+              "id": "50988fe4-7fa8-4277-888c-9b83dbf3993c",
+              "name": "codigo_po",
+              "value": "={{ $('Generar Código de Pedido (PO)').item.json.codigo_po }}",
+              "type": "string"
+            },
+            {
+              "id": "712a36fb-bb00-4859-8178-15eb721719cb",
+              "name": "modelo",
+              "value": "={{ $('Generar Código de Pedido (PO)').item.json.modelo }}",
+              "type": "string"
+            },
+            {
+              "id": "01d77775-3778-40fd-924d-8e98efc7c5dc",
+              "name": "vin",
+              "value": "={{ $('Asignar VIN (Chasis)').item.json.vin }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        7216,
+        -528
+      ],
+      "id": "28fa81de-7159-4e3a-86d4-aea727407f3f",
+      "name": "Actualizar Datos Post-Venta"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analizar Intención (IA)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Formatear Salida IA",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recibir Mensaje Cliente": {
+      "main": [
+        [
+          {
+            "node": "Analizar Intención (IA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analizar Intención (IA)": {
+      "main": [
+        [
+          {
+            "node": "¿Tiene Intención de Compra?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatear Salida IA": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Analizar Intención (IA)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Tiene Intención de Compra?": {
+      "main": [
+        [
+          {
+            "node": "Solicitar Datos (Formulario)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Detener Flujo (Sin Intención)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solicitar Datos (Formulario)": {
+      "main": [
+        [
+          {
+            "node": "Consultar FIPE (Match)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar FIPE (Match)": {
+      "main": [
+        [
+          {
+            "node": "Separar Resultados FIPE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar Resultados FIPE": {
+      "main": [
+        [
+          {
+            "node": "Filtrar por Año Actual",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar por Año Actual": {
+      "main": [
+        [
+          {
+            "node": "Consolidar Datos de Moto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consolidar Datos de Moto": {
+      "main": [
+        [
+          {
+            "node": "Evaluar Regla del 50%",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluar Regla del 50%": {
+      "main": [
+        [
+          {
+            "node": "Simular Consulta ERP (Stock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Derivar a Catálogo Usados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simular Consulta ERP (Stock)": {
+      "main": [
+        [
+          {
+            "node": "¿Hay Stock Disponible?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay Stock Disponible?": {
+      "main": [
+        [
+          {
+            "node": "Registrar Reserva Activa",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Calcular ETA (Simulado)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar Reserva Activa": {
+      "main": [
+        [
+          {
+            "node": "Unificar Flujos de Reserva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular ETA (Simulado)": {
+      "main": [
+        [
+          {
+            "node": "Solicitar Aceptación ETA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solicitar Aceptación ETA": {
+      "main": [
+        [
+          {
+            "node": "¿Cliente Acepta ETA?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Cliente Acepta ETA?": {
+      "main": [
+        [
+          {
+            "node": "Registrar Pre-reserva",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notificar Rechazo de ETA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notificar Rechazo de ETA": {
+      "main": [
+        []
+      ]
+    },
+    "Registrar Pre-reserva": {
+      "main": [
+        [
+          {
+            "node": "Unificar Flujos de Reserva",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Unificar Flujos de Reserva": {
+      "main": [
+        [
+          {
+            "node": "Generar Código de Pedido (PO)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar Código de Pedido (PO)": {
+      "main": [
+        [
+          {
+            "node": "Simular Validación Fiscal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simular Validación Fiscal": {
+      "main": [
+        [
+          {
+            "node": "Generar Borrador Contrato",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar Borrador Contrato": {
+      "main": [
+        [
+          {
+            "node": "Envio de Borrador Contrato",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Pago Aprobado?": {
+      "main": [
+        [
+          {
+            "node": "Emitir Factura Electrónica",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Liberar Inventario (Pago Fallido)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envio de Borrador Contrato": {
+      "main": [
+        [
+          {
+            "node": "Solicitar Confirmación de Pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solicitar Confirmación de Pago": {
+      "main": [
+        [
+          {
+            "node": "¿Pago Aprobado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Liberar Inventario (Pago Fallido)": {
+      "main": [
+        [
+          {
+            "node": "¿Tiempo de Reintento Expirado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Tiempo de Reintento Expirado?": {
+      "main": [
+        [
+          {
+            "node": "Tiempo Limite Alcanzado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Solicitar Reintento de Pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solicitar Reintento de Pago": {
+      "main": [
+        [
+          {
+            "node": "¿Cliente Desea Reintentar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Emitir Factura Electrónica": {
+      "main": [
+        [
+          {
+            "node": "Asignar VIN (Chasis)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Asignar VIN (Chasis)": {
+      "main": [
+        [
+          {
+            "node": "Ensamblar Pack Legal (SOAT)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ensamblar Pack Legal (SOAT)": {
+      "main": [
+        [
+          {
+            "node": "Enviar Pack Legal por Correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Pack Legal por Correo": {
+      "main": [
+        [
+          {
+            "node": "Generar Orden de Picking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Cliente Desea Reintentar?": {
+      "main": [
+        [
+          {
+            "node": "Esperar Confirmación Reintento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notificar PO Cancelado1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar Orden de Picking": {
+      "main": [
+        [
+          {
+            "node": "Actualizar a Estado 'Vendido'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Actualizar a Estado 'Vendido'": {
+      "main": [
+        [
+          {
+            "node": "Solicitar Firma de Recepción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solicitar Firma de Recepción": {
+      "main": [
+        [
+          {
+            "node": "Esperar Confirmación Firma",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notificar Entrega Exitosa": {
+      "main": [
+        [
+          {
+            "node": "Actualizar Datos Post-Venta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar Confirmación Firma": {
+      "main": [
+        [
+          {
+            "node": "Notificar Entrega Exitosa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar Confirmación Reintento": {
+      "main": [
+        [
+          {
+            "node": "Solicitar Confirmación de Pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Actualizar Datos Post-Venta": {
+      "main": [
+        [
+          {
+            "node": "Iniciar Post-Venta (Sub-flujo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a1487dc3-ec7e-441f-84df-a889d6e7446a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8db59125d2b0563d222b251988e85fb67044e8823a432b304d22fa26dd734bb8"
+  },
+  "nodeGroups": [],
+  "id": "E7GBBAtc29Va8iaS",
+  "tags": []
+}
